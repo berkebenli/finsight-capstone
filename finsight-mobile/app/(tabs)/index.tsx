@@ -42,7 +42,6 @@ export default function DashboardScreen() {
         <ThemedView style={styles.row}>
           <ThemedText>Henüz işlem yok</ThemedText>
           <Link href="/transactions/new">
-
             <ThemedText type="defaultSemiBold">+ Yeni işlem ekle</ThemedText>
           </Link>
 
