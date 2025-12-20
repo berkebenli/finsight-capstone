@@ -1,14 +1,58 @@
-﻿# Node / Expo
-node_modules/
-.expo/
-dist/
-
-# Env
-.env
-.env.*
-
-# OS
+﻿# ======================
+# OS / Editor
+# ======================
 .DS_Store
 Thumbs.db
-
 .vscode/
+.idea/
+
+# ======================
+# Node / Expo / React Native
+# ======================
+node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# ======================
+# .NET / Visual Studio
+# ======================
+bin/
+obj/
+.vs/
+
+# Rider
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ======================
+# EF Core / App settings
+# ======================
+appsettings.Development.json
+appsettings.Local.json
+
+# ======================
+# Docker
+# ======================
+docker-data/
+**/pgdata/
+
+# ======================
+# Logs
+# ======================
+*.log
+
+# ======================
+# Temporary / cache
+# ======================
+tmp/
+temp/
+
