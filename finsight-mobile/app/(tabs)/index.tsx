@@ -1,6 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Button } from '@/src/shared/ui/Button';
+import { Link } from 'expo-router';
+
+
 
 export default function DashboardScreen() {
   return (
@@ -35,7 +39,11 @@ export default function DashboardScreen() {
 
         <ThemedView style={styles.row}>
           <ThemedText>Henüz işlem yok</ThemedText>
-          <ThemedText style={styles.muted}>+</ThemedText>
+          <Link href="/transactions/new">
+            <ThemedText type="defaultSemiBold">+ Yeni işlem ekle</ThemedText>
+          </Link>
+
+
         </ThemedView>
 
         <ThemedText style={styles.hint}>
