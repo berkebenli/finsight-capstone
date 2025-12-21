@@ -5,7 +5,7 @@ import { Button } from '@/src/shared/ui/Button';
 import { Link } from 'expo-router';
 
 
-
+import { Text } from 'react-native';
 
 
 export default function DashboardScreen() {
@@ -17,6 +17,9 @@ export default function DashboardScreen() {
       </ThemedText>
 
       <View style={styles.grid}>
+
+
+        <Text style={{ fontFamily: 'OpenSansSemiBold' }}>Test Font</Text>
         <ThemedView style={styles.card}>
           <ThemedText type="defaultSemiBold">Bu Ay Gelir</ThemedText>
           <ThemedText style={styles.money}>₺ 0</ThemedText>
