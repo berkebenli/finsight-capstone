@@ -1,25 +1,54 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, Button as RNButton, Alert, Text } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Button } from '@/src/shared/ui/Button';
 import { Link } from 'expo-router';
-
-
-import { Text } from 'react-native';
-
+import { api } from '@/constants/api';
+import { useState } from 'react';
+import { Button } from '@/src/shared/ui/Button';
 
 export default function DashboardScreen() {
+  const [serverStatus, setServerStatus] = useState<string>('Kontrol Edilmedi');
+
+  const checkConnection = async () => {
+    try {
+      setServerStatus('Bağlanıyor...');
+      const data = await api.get('/'); // Backende istek at
+      console.log('Server response:', data);
+      setServerStatus(`Bağlı: ${data.message}`);
+    } catch (error) {
+      console.error(error);
+      setServerStatus('Bağlantı Hatası! Backend çalışıyor mu?');
+      Alert.alert("Hata", "Backend'e ulaşılamadı. 10.0.2.2 (Emulator) veya Local IP ayarlarını kontrol et.");
+    }
+  };
+
   return (
     <ThemedView style={styles.container}>
       <ThemedText type="title">Finsight</ThemedText>
       <ThemedText style={styles.subtitle}>
-        Bugün finansını yönetmeye hazır mısın? 🚀
+        Finansal Özgürlük Yolculuğu 🚀
       </ThemedText>
 
+      {/* --- SERVER TEST PANELİ --- */}
+      <View style={{ backgroundColor: '#222', padding: 10, borderRadius: 8, marginBottom: 10 }}>
+        <ThemedText type="defaultSemiBold" style={{ color: '#fff' }}>Server Durumu:</ThemedText>
+        <ThemedText style={{ color: serverStatus.includes('Hata') ? 'red' : 'lightgreen' }}>
+          {serverStatus}
+        </ThemedText>
+        <RNButton title="Bağlantıyı Test Et" onPress={checkConnection} />
+
+        <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#444', paddingTop: 10, gap: 10 }}>
+          <Link href="/sign-up" asChild>
+            <RNButton title="Kayıt Ol Sayfasına Git (Test)" color="#0a84ff" />
+          </Link>
+          <Link href="/sign-in" asChild>
+            <RNButton title="Giriş Yap Sayfasına Git (Test)" color="#32d74b" />
+          </Link>
+        </View>
+      </View>
+      {/* --------------------------- */}
+
       <View style={styles.grid}>
-
-
-        <Text style={{ fontFamily: 'OpenSansSemiBold' }}>Test Font</Text>
         <ThemedView style={styles.card}>
           <ThemedText type="defaultSemiBold">Bu Ay Gelir</ThemedText>
           <ThemedText style={styles.money}>₺ 0</ThemedText>
@@ -47,8 +76,6 @@ export default function DashboardScreen() {
           <Link href="/transactions/new">
             <ThemedText type="defaultSemiBold">+ Yeni işlem ekle</ThemedText>
           </Link>
-
-
         </ThemedView>
 
         <ThemedText style={styles.hint}>
