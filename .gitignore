@@ -58,3 +58,12 @@ temp/
 
 
 .fake
+
+# ======================
+# Python / FastAPI
+# ======================
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend_backup/
