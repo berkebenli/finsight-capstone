@@ -1,30 +1,30 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
+from app.api.v1.api import api_router # Üste aldık
+from app.db.session import supabase # Supabase bağlantısını doğrulamak için
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json"
 )
 
-# CORS Ayarları (Web tarayıcısı ve Mobil uygulamanın erişmesi için)
+# CORS Ayarları
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8081", # Expo Web
-        "http://localhost:8000", # Backend Swagger UI
-        "http://127.0.0.1:8081",
-        "http://127.0.0.1:8000",
-        "*"
-    ],
+    allow_origins=["*"], # Geliştirme aşamasında tümüne izin vermek kolaylık sağlar
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Router'ı dahil et
+app.include_router(api_router, prefix=settings.API_V1_STR)
+
 @app.get("/")
 def read_root():
-    return {"message": "Welcome to Finsight API", "status": "running"}
-
-from app.api.v1.api import api_router
-app.include_router(api_router, prefix=settings.API_V1_STR)
+    return {
+        "message": "Welcome to Finsight API", 
+        "status": "running",
+        "database": "connected" if supabase else "error"
+    }
