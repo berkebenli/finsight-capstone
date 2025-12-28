@@ -1,45 +1,57 @@
 import { create } from 'zustand';
+import { Transaction } from './types';
+import { getTransactions, createTransaction } from './api';
 
-export type Transaction = {
-    id: string;
-    title: string;
-    amount: number;
-    type: 'income' | 'expense';
-    createdAt: string; // ISO string (Date yerine string daha güvenli)
-};
-
-type AddInput = Omit<Transaction, 'id' | 'createdAt'>;
+type AddInput = Omit<Transaction, 'id'>;
 
 type TransactionsState = {
     transactions: Transaction[];
-    add: (data: AddInput) => void;
-    remove: (id: string) => void;
+    isLoading: boolean;
+    error: string | null;
+    fetch: () => Promise<void>;
+    add: (data: AddInput) => Promise<void>;
+    remove: (id: string) => Promise<void>;
     clear: () => void;
 };
 
-function uid() {
-    return Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
-
-export const useTransactionsStore = create<TransactionsState>((set) => ({
+export const useTransactionsStore = create<TransactionsState>((set, get) => ({
     transactions: [],
+    isLoading: false,
+    error: null,
 
-    add: (data) =>
-        set((state) => ({
-            transactions: [
-                {
-                    id: uid(),
-                    createdAt: new Date().toISOString(),
-                    ...data,
-                },
-                ...state.transactions,
-            ],
-        })),
+    fetch: async () => {
+        set({ isLoading: true, error: null });
+        try {
+            const data = await getTransactions();
+            set({ transactions: data, isLoading: false });
+        } catch (error) {
+            console.error(error);
+            set({ isLoading: false, error: "Failed to fetch transactions" });
+        }
+    },
 
-    remove: (id) =>
+    add: async (data) => {
+        set({ isLoading: true, error: null });
+        try {
+            const newTx = await createTransaction(data);
+            set((state) => ({
+                transactions: [newTx, ...state.transactions],
+                isLoading: false
+            }));
+        } catch (error) {
+            console.error(error);
+            set({ isLoading: false, error: "Failed to create transaction" });
+        }
+    },
+
+    remove: async (id) => {
+        // Optimistic update or API call needed? 
+        // Backend didn't specify delete endpoint yet.
+        // For MVP, just remove from local state
         set((state) => ({
             transactions: state.transactions.filter((t) => t.id !== id),
-        })),
+        }));
+    },
 
     clear: () => set({ transactions: [] }),
 }));
