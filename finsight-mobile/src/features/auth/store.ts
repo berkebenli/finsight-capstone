@@ -6,11 +6,12 @@ type AuthState = {
     session: Session | null;
     loading: boolean;
     initialize: () => Promise<void>;
-    signInWithGoogle: () => Promise<void>; // Simplified for MVP
+    signInWithEmail: (email: string, password: string) => Promise<void>;
+    signUpWithEmail: (email: string, password: string, fullName?: string) => Promise<void>;
     signOut: () => Promise<void>;
 };
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
     session: null,
     loading: true,
 
@@ -23,20 +24,40 @@ export const useAuthStore = create<AuthState>((set) => ({
                 set({ session });
             });
         } catch (e) {
+            console.error('Auth initialization error:', e);
             set({ loading: false });
         }
     },
 
-    signInWithGoogle: async () => {
-        // For React Native Expo, we'd typically use specialized Oauth implementation
-        // For this MVP, we might assume the user implements the UI for this or use email/password
-        // Leaving this placeholder or we can implement email login if preferred.
-        // For now, let's just allow generic sign in if needed.
-        console.warn("Auth UI needs implementation");
+    signInWithEmail: async (email: string, password: string) => {
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+        });
+        if (error) throw error;
+        set({ session: data.session });
+    },
+
+    signUpWithEmail: async (email: string, password: string, fullName?: string) => {
+        const { data, error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+                data: {
+                    full_name: fullName,
+                },
+            },
+        });
+        if (error) throw error;
+        // Note: After signup, user might need to confirm email
+        set({ session: data.session });
     },
 
     signOut: async () => {
-        await supabase.auth.signOut();
-        set({ session: null });
+        try {
+            await supabase.auth.signOut();
+        } finally {
+            set({ session: null });
+        }
     },
 }));

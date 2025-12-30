@@ -1,12 +1,11 @@
 import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 // Normally these should be in .env but for now we put placeholders
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://your-project-url.supabase.co';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'j4cB/hWrsA+RX+g';
-
-import { Platform } from 'react-native';
 
 const ExpoSecureStoreAdapter = {
     getItem: (key: string) => {

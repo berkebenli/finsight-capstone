@@ -1,10 +1,9 @@
-import { StyleSheet, View, Button as RNButton, Alert, Text } from 'react-native';
+import { StyleSheet, View, Button as RNButton, Alert } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Link } from 'expo-router';
 import { api } from '@/constants/api';
 import { useState } from 'react';
-import { Button } from '@/src/shared/ui/Button';
 
 export default function DashboardScreen() {
   const [serverStatus, setServerStatus] = useState<string>('Kontrol Edilmedi');
