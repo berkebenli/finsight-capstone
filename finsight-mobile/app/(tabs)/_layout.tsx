@@ -1,9 +1,14 @@
-import { Tabs } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Href, Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme/colors';
+import { useNotifications } from '@/src/features/notifications/hooks';
 
 
 export default function TabsLayout() {
+  const router = useRouter();
+  const { unreadCount } = useNotifications();
+
   return (
     <Tabs
       screenOptions={{
@@ -20,6 +25,12 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Finsight',
+          headerRight: () => (
+            <Pressable onPress={() => router.push('/notifications' as Href)} style={styles.bellButton}>
+              <Ionicons name="notifications-outline" color="#fff" size={22} />
+              {unreadCount > 0 ? <View style={styles.badge} /> : null}
+            </Pressable>
+          ),
           tabBarLabel: 'Ana',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home-outline" color={color} size={size} />
@@ -73,3 +84,23 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  bellButton: {
+    marginRight: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 8,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: '#ff6b6b',
+  },
+});

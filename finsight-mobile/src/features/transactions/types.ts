@@ -6,5 +6,6 @@ export type Transaction = {
     amount: number;
     type: TransactionType;
     date: string; // ISO
+    description?: string;
     categoryId?: string;
 };

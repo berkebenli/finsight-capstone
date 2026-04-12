@@ -10,6 +10,7 @@ export const getTransactions = async (): Promise<Transaction[]> => {
         amount: item.amount,
         type: item.type,
         date: item.created_at,
+        description: item.description ?? undefined,
         categoryId: item.category_id ?? undefined,
     }));
 };
@@ -19,6 +20,7 @@ export const createTransaction = async (data: Omit<Transaction, 'id'>): Promise<
         title: data.title,
         amount: data.amount,
         type: data.type,
+        description: data.description ?? null,
         category_id: data.categoryId ?? null,
     };
 
@@ -31,6 +33,7 @@ export const createTransaction = async (data: Omit<Transaction, 'id'>): Promise<
         amount: item.amount,
         type: item.type,
         date: item.created_at,
+        description: item.description ?? undefined,
         categoryId: item.category_id ?? undefined,
     };
 };
