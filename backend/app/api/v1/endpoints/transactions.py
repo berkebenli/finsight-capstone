@@ -9,11 +9,8 @@ router = APIRouter()
 
 @router.post("/", response_model=Transaction)
 def create_transaction(transaction_in: TransactionCreate, current_user = Depends(get_current_user)):
-    # 1. AI Analizini Çalıştır (spaCy/NLP)
-    # Kullanıcının açıklamasından duygu ve harcama niteliği çıkarılır
-    ai_results = analyze_spending(transaction_in.description) 
+    ai_results = analyze_spending(transaction_in.description or transaction_in.title)
 
-    # 2. Supabase'e Kaydet
     data = {
         **transaction_in.dict(),
         "user_id": current_user.id,
@@ -21,15 +18,21 @@ def create_transaction(transaction_in: TransactionCreate, current_user = Depends
         "spending_nature": ai_results["nature"],
         "mood_tag": ai_results["mood"]
     }
-    
+
     response = supabase.table("transactions").insert(data).execute()
-    
+
     if not response.data:
         raise HTTPException(status_code=400, detail="Harcama kaydedilemedi.")
-        
+
     return response.data[0]
 
 @router.get("/", response_model=List[Transaction])
 def read_transactions(current_user = Depends(get_current_user)):
-    response = supabase.table("transactions").select("*").eq("user_id", current_user.id).execute()
+    response = (
+        supabase.table("transactions")
+        .select("*")
+        .eq("user_id", current_user.id)
+        .order("created_at", desc=True)
+        .execute()
+    )
     return response.data

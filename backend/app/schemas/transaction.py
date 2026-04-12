@@ -1,11 +1,14 @@
-from pydantic import BaseModel
-from typing import Optional
 from datetime import datetime
 from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel
+
 
 class TransactionType(str, Enum):
     INCOME = "income"
     EXPENSE = "expense"
+
 
 class SpendingNature(str, Enum):
     IMPULSIVE = "impulsive"
@@ -13,24 +16,25 @@ class SpendingNature(str, Enum):
     ESSENTIAL = "essential"
     UNKNOWN = "unknown"
 
-# Shared properties
-class TransactionBase(BaseModel):
-    amount: float
-    description: Optional[str] = None
-    type: TransactionType = TransactionType.EXPENSE
-    category_id: int
-    user_id: str # For simplicity in MVP, normally inferred from token
 
-# Properties to receive on creation
+class TransactionBase(BaseModel):
+    title: str
+    amount: float
+    type: TransactionType = TransactionType.EXPENSE
+    description: Optional[str] = None
+    category_id: Optional[str] = None
+
+
 class TransactionCreate(TransactionBase):
     pass
 
-# Properties to return to client
+
 class Transaction(TransactionBase):
     id: str
-    transaction_date: datetime
+    user_id: str
+    created_at: datetime
     sentiment_score: Optional[float] = None
-    spending_nature: SpendingNature = SpendingNature.UNKNOWN
+    spending_nature: Optional[SpendingNature] = SpendingNature.UNKNOWN
     mood_tag: Optional[str] = None
 
     class Config:

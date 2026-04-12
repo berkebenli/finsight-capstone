@@ -1,30 +1,25 @@
 import { api } from '../../services/api';
 import { Transaction } from './types';
 
-// Backward compatibility types for Frontend
-// Backend expects: description, transaction_date, amount, type, category_id
-// Frontend uses: title, date, amount, type, categoryId (optional)
-
 export const getTransactions = async (): Promise<Transaction[]> => {
     const response = await api.get('/transactions/');
-    // Transform Backend Data to Frontend Model
+
     return response.data.map((item: any) => ({
         id: item.id,
-        title: item.description || 'No Description',
+        title: item.title,
         amount: item.amount,
         type: item.type,
-        date: item.transaction_date,
-        categoryId: item.category_id?.toString(), // API returns int
+        date: item.created_at,
+        categoryId: item.category_id ?? undefined,
     }));
 };
 
 export const createTransaction = async (data: Omit<Transaction, 'id'>): Promise<Transaction> => {
     const payload = {
+        title: data.title,
         amount: data.amount,
-        description: data.title,
         type: data.type,
-        transaction_date: data.date,
-        category_id: data.categoryId ? parseInt(data.categoryId) : 1, // Default category if missing
+        category_id: data.categoryId ?? null,
     };
 
     const response = await api.post('/transactions/', payload);
@@ -32,10 +27,10 @@ export const createTransaction = async (data: Omit<Transaction, 'id'>): Promise<
 
     return {
         id: item.id,
-        title: item.description,
+        title: item.title,
         amount: item.amount,
         type: item.type,
-        date: item.transaction_date,
-        categoryId: item.category_id?.toString(),
+        date: item.created_at,
+        categoryId: item.category_id ?? undefined,
     };
 };

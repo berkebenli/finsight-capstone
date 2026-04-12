@@ -1,10 +1,12 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth # auth.py dosyasını import ediyoruz
+
+from app.api.v1.endpoints import auth, transactions
 
 api_router = APIRouter()
 
-# Auth endpoint'lerini "/auth" prefix'i ile dahil ediyoruz
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(transactions.router, prefix="/transactions", tags=["transactions"])
+
 
 @api_router.get("/")
 def read_api_v1_root():
