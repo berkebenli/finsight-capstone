@@ -34,7 +34,7 @@ class Transaction(TransactionBase):
     user_id: str
     created_at: datetime
     sentiment_score: Optional[float] = None
-    spending_nature: Optional[SpendingNature] = SpendingNature.UNKNOWN
+    spending_nature: Optional[str] = None
     mood_tag: Optional[str] = None
 
     class Config:

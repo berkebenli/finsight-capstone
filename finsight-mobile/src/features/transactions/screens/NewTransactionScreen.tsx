@@ -15,11 +15,18 @@ export function NewTransactionScreen() {
             <ThemedText type="title">Yeni Islem</ThemedText>
 
             <TransactionForm
-                onSubmit={({ title, amount, type }) => {
+                onSubmit={({ title, amount, type, description, categoryId }) => {
                     const parsed = Number(amount.replace(',', '.'));
                     if (!Number.isFinite(parsed) || parsed <= 0) return;
 
-                    add({ title, amount: parsed, type, date: new Date().toISOString() });
+                    add({
+                        title,
+                        amount: parsed,
+                        type,
+                        date: new Date().toISOString(),
+                        description,
+                        categoryId,
+                    });
                     router.back();
                 }}
             />

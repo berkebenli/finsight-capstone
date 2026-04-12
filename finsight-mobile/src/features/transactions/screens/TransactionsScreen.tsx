@@ -1,13 +1,18 @@
 import { useEffect } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Href, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
+import { Colors } from '@/constants/theme/colors';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTransactionsStore } from '../store';
 
 export function TransactionsScreen() {
     const router = useRouter();
+    const colorScheme = useColorScheme() ?? 'light';
+    const colors = Colors[colorScheme];
     const { transactions, isLoading, error, fetch } = useTransactionsStore();
 
     useEffect(() => {
@@ -17,22 +22,33 @@ export function TransactionsScreen() {
     return (
         <ThemedView style={styles.container}>
             <View style={styles.header}>
-                <ThemedText type="title">Islemler</ThemedText>
-                <Pressable onPress={() => router.push('/transactions/new' as Href)} style={styles.addButton}>
-                    <ThemedText type="defaultSemiBold">Yeni</ThemedText>
+                <View style={styles.headerText}>
+                    <ThemedText type="title">Islemler</ThemedText>
+                    <ThemedText type="muted">Bu hesaba ait tum islemler burada listelenir.</ThemedText>
+                </View>
+                <Pressable
+                    onPress={() => router.push('/transactions/new' as Href)}
+                    style={[styles.addButton, { backgroundColor: colors.primary }]}
+                >
+                    <Ionicons name="add" size={22} color="#FFFFFF" />
                 </Pressable>
             </View>
 
-            {error ? <ThemedText>{error}</ThemedText> : null}
+            {error ? <ThemedText style={{ color: colors.danger }}>{error}</ThemedText> : null}
             {isLoading && transactions.length === 0 ? <ThemedText>Yukleniyor...</ThemedText> : null}
 
             <FlatList
                 data={transactions}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.list}
-                ListEmptyComponent={<ThemedText>Henuz islem yok.</ThemedText>}
+                ListEmptyComponent={
+                    <View style={[styles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+                        <ThemedText type="defaultSemiBold">Henuz islem yok.</ThemedText>
+                        <ThemedText type="muted">Sag ustteki + butonu ile yeni islem ekleyebilirsin.</ThemedText>
+                    </View>
+                }
                 renderItem={({ item }) => (
-                    <View style={styles.card}>
+                    <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.card }]}>
                         <View style={styles.row}>
                             <ThemedText type="defaultSemiBold">{item.title}</ThemedText>
                             <ThemedText style={item.type === 'income' ? styles.income : styles.expense}>
@@ -51,21 +67,34 @@ const styles = StyleSheet.create({
     container: { flex: 1, padding: 16 },
     header: {
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'space-between',
+        gap: 12,
         marginBottom: 16,
     },
+    headerText: {
+        flex: 1,
+        gap: 4,
+    },
     addButton: {
-        borderWidth: 1,
-        borderRadius: 12,
-        paddingHorizontal: 14,
-        paddingVertical: 8,
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     list: { gap: 12, paddingBottom: 24 },
     card: {
         borderWidth: 1,
         borderRadius: 16,
         padding: 14,
+        gap: 6,
+    },
+    emptyCard: {
+        borderRadius: 18,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        padding: 18,
         gap: 6,
     },
     row: {
