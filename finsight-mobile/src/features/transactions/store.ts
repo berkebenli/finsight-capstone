@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { Transaction } from './types';
-import { getTransactions, createTransaction } from './api';
+import { getTransactions, createTransaction, updateTransaction, deleteTransaction } from './api';
 
 type AddInput = Omit<Transaction, 'id'>;
 
@@ -10,6 +10,7 @@ type TransactionsState = {
     error: string | null;
     fetch: () => Promise<void>;
     add: (data: AddInput) => Promise<void>;
+    update: (id: string, data: AddInput) => Promise<void>;
     remove: (id: string) => Promise<void>;
     clear: () => void;
 };
@@ -44,13 +45,34 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
         }
     },
 
+    update: async (id, data) => {
+        set({ isLoading: true, error: null });
+        try {
+            const updatedTx = await updateTransaction(id, data);
+            set((state) => ({
+                transactions: state.transactions.map((transaction) =>
+                    transaction.id === id ? updatedTx : transaction
+                ),
+                isLoading: false,
+            }));
+        } catch (error) {
+            console.error(error);
+            set({ isLoading: false, error: "Failed to update transaction" });
+        }
+    },
+
     remove: async (id) => {
-        // Optimistic update or API call needed? 
-        // Backend didn't specify delete endpoint yet.
-        // For MVP, just remove from local state
-        set((state) => ({
-            transactions: state.transactions.filter((t) => t.id !== id),
-        }));
+        set({ isLoading: true, error: null });
+        try {
+            await deleteTransaction(id);
+            set((state) => ({
+                transactions: state.transactions.filter((t) => t.id !== id),
+                isLoading: false,
+            }));
+        } catch (error) {
+            console.error(error);
+            set({ isLoading: false, error: "Failed to delete transaction" });
+        }
     },
 
     clear: () => set({ transactions: [] }),

@@ -15,6 +15,7 @@ export function NewTransactionScreen() {
             <ThemedText type="title">Yeni Islem</ThemedText>
 
             <TransactionForm
+                submitLabel="Islemi Kaydet"
                 onSubmit={({ title, amount, type, description, categoryId }) => {
                     const parsed = Number(amount.replace(',', '.'));
                     if (!Number.isFinite(parsed) || parsed <= 0) return;

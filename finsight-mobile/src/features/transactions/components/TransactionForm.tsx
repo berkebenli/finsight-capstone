@@ -1,11 +1,22 @@
 import { StyleSheet, TextInput, View, Pressable } from 'react-native';
 import { useMemo, useState } from 'react';
+import { Href, useRouter } from 'expo-router';
 
+import { Colors } from '@/constants/theme/colors';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useCategories } from '@/src/features/categories/hooks';
 
 type Props = {
+    initialValues?: {
+        title: string;
+        amount: string;
+        type: 'income' | 'expense';
+        description?: string;
+        categoryId?: string;
+    };
+    submitLabel?: string;
     onSubmit: (data: {
         title: string;
         amount: string;
@@ -13,14 +24,17 @@ type Props = {
         description?: string;
         categoryId?: string;
     }) => void;
-};
+}
 
-export function TransactionForm({ onSubmit }: Props) {
-    const [title, setTitle] = useState('');
-    const [amount, setAmount] = useState('');
-    const [description, setDescription] = useState('');
-    const [type, setType] = useState<'income' | 'expense'>('expense');
-    const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
+export function TransactionForm({ initialValues, submitLabel = 'Kaydet', onSubmit }: Props) {
+    const router = useRouter();
+    const colorScheme = useColorScheme() ?? 'light';
+    const colors = Colors[colorScheme];
+    const [title, setTitle] = useState(initialValues?.title ?? '');
+    const [amount, setAmount] = useState(initialValues?.amount ?? '');
+    const [description, setDescription] = useState(initialValues?.description ?? '');
+    const [type, setType] = useState<'income' | 'expense'>(initialValues?.type ?? 'expense');
+    const [categoryId, setCategoryId] = useState<string | undefined>(initialValues?.categoryId ?? undefined);
     const { categories, isLoading } = useCategories();
 
     const canSubmit = useMemo(() => title.trim().length > 0 && Number(amount.replace(',', '.')) > 0, [
@@ -29,28 +43,63 @@ export function TransactionForm({ onSubmit }: Props) {
     ]);
 
     return (
-        <ThemedView style={styles.card}>
+        <ThemedView style={[styles.card, { backgroundColor: colors.card }]}>
             <ThemedText type="subtitle">Islem Bilgisi</ThemedText>
 
             <View style={styles.toggleRow}>
                 <Pressable
                     onPress={() => setType('expense')}
-                    style={[styles.pill, type === 'expense' && styles.pillActive]}
+                    style={[
+                        styles.pill,
+                        {
+                            borderColor: type === 'expense' ? colors.danger : `${colors.danger}55`,
+                            backgroundColor: type === 'expense' ? `${colors.danger}20` : `${colors.danger}12`,
+                        },
+                    ]}
                 >
-                    <ThemedText type="defaultSemiBold">Gider</ThemedText>
+                    <ThemedText
+                        type="defaultSemiBold"
+                        style={{ color: type === 'expense' ? colors.danger : colors.text }}
+                    >
+                        Gider
+                    </ThemedText>
                 </Pressable>
 
                 <Pressable
                     onPress={() => setType('income')}
-                    style={[styles.pill, type === 'income' && styles.pillActive]}
+                    style={[
+                        styles.pill,
+                        {
+                            borderColor: type === 'income' ? colors.success : `${colors.success}55`,
+                            backgroundColor: type === 'income' ? `${colors.success}20` : `${colors.success}12`,
+                        },
+                    ]}
                 >
-                    <ThemedText type="defaultSemiBold">Gelir</ThemedText>
+                    <ThemedText
+                        type="defaultSemiBold"
+                        style={{ color: type === 'income' ? colors.success : colors.text }}
+                    >
+                        Gelir
+                    </ThemedText>
                 </Pressable>
             </View>
 
             <View style={styles.field}>
                 <ThemedText>Baslik</ThemedText>
-                <TextInput value={title} onChangeText={setTitle} style={styles.input} placeholder="Orn: Market" />
+                <TextInput
+                    value={title}
+                    onChangeText={setTitle}
+                    style={[
+                        styles.input,
+                        {
+                            borderColor: colors.border,
+                            color: colors.text,
+                            backgroundColor: colors.background,
+                        },
+                    ]}
+                    placeholder="Orn: Market"
+                    placeholderTextColor={colorScheme === 'dark' ? '#94A3B8' : '#64748B'}
+                />
             </View>
 
             <View style={styles.field}>
@@ -59,26 +108,58 @@ export function TransactionForm({ onSubmit }: Props) {
                     value={amount}
                     onChangeText={setAmount}
                     keyboardType="numeric"
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            borderColor: colors.border,
+                            color: colors.text,
+                            backgroundColor: colors.background,
+                        },
+                    ]}
                     placeholder="Orn: 250"
+                    placeholderTextColor={colorScheme === 'dark' ? '#94A3B8' : '#64748B'}
                 />
             </View>
 
             <View style={styles.field}>
-                <ThemedText>Kategori</ThemedText>
+                <View style={styles.fieldHeader}>
+                    <ThemedText>Kategori</ThemedText>
+                    <Pressable onPress={() => router.push('/categories' as Href)}>
+                        <ThemedText
+                            type="defaultSemiBold"
+                            style={[styles.manageCategoriesLink, { color: colors.primary }]}
+                        >
+                            Kategorilerime Git
+                        </ThemedText>
+                    </Pressable>
+                </View>
                 {isLoading ? (
                     <ThemedText type="muted">Kategoriler yukleniyor...</ThemedText>
                 ) : categories.length === 0 ? (
-                    <ThemedText type="muted">Henuz kategori yok. Profil > Kategorilerim'den ekleyebilirsin.</ThemedText>
+                    <ThemedText type="muted">
+                        Henuz kategori yok. Profil icindeki Kategorilerim ekranindan ekleyebilirsin.
+                    </ThemedText>
                 ) : (
                     <View style={styles.categoryList}>
                         {categories.map((category) => (
                             <Pressable
                                 key={category.id}
                                 onPress={() => setCategoryId((current) => current === category.id ? undefined : category.id)}
-                                style={[styles.categoryChip, categoryId === category.id && styles.categoryChipActive]}
+                                style={[
+                                    styles.categoryChip,
+                                    {
+                                        borderColor: categoryId === category.id ? colors.primary : colors.border,
+                                        backgroundColor:
+                                            categoryId === category.id ? `${colors.primary}18` : colors.background,
+                                    },
+                                ]}
                             >
-                                <ThemedText type="defaultSemiBold">{category.name}</ThemedText>
+                                <ThemedText
+                                    type="defaultSemiBold"
+                                    style={{ color: categoryId === category.id ? colors.primary : colors.text }}
+                                >
+                                    {category.name}
+                                </ThemedText>
                             </Pressable>
                         ))}
                     </View>
@@ -90,8 +171,17 @@ export function TransactionForm({ onSubmit }: Props) {
                 <TextInput
                     value={description}
                     onChangeText={setDescription}
-                    style={[styles.input, styles.textArea]}
+                    style={[
+                        styles.input,
+                        styles.textArea,
+                        {
+                            borderColor: colors.border,
+                            color: colors.text,
+                            backgroundColor: colors.background,
+                        },
+                    ]}
                     placeholder="Orn: Mutfak alisverisi yapildi"
+                    placeholderTextColor={colorScheme === 'dark' ? '#94A3B8' : '#64748B'}
                     multiline
                     numberOfLines={4}
                     textAlignVertical="top"
@@ -110,37 +200,50 @@ export function TransactionForm({ onSubmit }: Props) {
                         categoryId,
                     });
                 }}
-                style={[styles.submit, !canSubmit && styles.submitDisabled]}
+                style={[
+                    styles.submit,
+                    {
+                        borderColor: colors.primary,
+                        backgroundColor: colors.primary,
+                        color: '#FFFFFF',
+                    },
+                    !canSubmit && styles.submitDisabled,
+                ]}
             >
-                Kaydet
+                {submitLabel}
             </ThemedText>
         </ThemedView>
     );
 }
 
 const styles = StyleSheet.create({
-    card: { padding: 14, borderRadius: 16, gap: 12 },
+    card: { padding: 16, borderRadius: 22, gap: 14 },
 
     toggleRow: { flexDirection: 'row', gap: 10 },
     pill: {
         flex: 1,
-        paddingVertical: 10,
-        borderRadius: 999,
+        paddingVertical: 12,
+        borderRadius: 16,
         alignItems: 'center',
         borderWidth: 1,
-        opacity: 0.6,
     },
-    pillActive: { opacity: 1 },
 
     field: { gap: 6 },
+    fieldHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 12,
+    },
+    manageCategoriesLink: {},
     input: {
         borderWidth: 1,
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
+        borderRadius: 14,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
     },
     textArea: {
-        minHeight: 96,
+        minHeight: 104,
     },
     categoryList: {
         flexDirection: 'row',
@@ -152,17 +255,13 @@ const styles = StyleSheet.create({
         borderRadius: 999,
         paddingHorizontal: 12,
         paddingVertical: 8,
-        opacity: 0.75,
-    },
-    categoryChipActive: {
-        opacity: 1,
     },
 
     submit: {
-        marginTop: 6,
-        paddingVertical: 12,
+        marginTop: 10,
+        paddingVertical: 14,
         textAlign: 'center',
-        borderRadius: 12,
+        borderRadius: 14,
         borderWidth: 1,
     },
     submitDisabled: { opacity: 0.5 },

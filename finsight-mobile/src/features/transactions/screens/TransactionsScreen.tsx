@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Href, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -7,17 +7,61 @@ import { Colors } from '@/constants/theme/colors';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useCategories } from '@/src/features/categories/hooks';
 import { useTransactionsStore } from '../store';
+import { TransactionType } from '../types';
+
+type TypeFilter = 'all' | TransactionType;
+
+const FILTER_OPTIONS: { key: TypeFilter; label: string }[] = [
+    { key: 'all', label: 'Tumu' },
+    { key: 'expense', label: 'Gider' },
+    { key: 'income', label: 'Gelir' },
+];
 
 export function TransactionsScreen() {
     const router = useRouter();
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
+    const { categories } = useCategories();
     const { transactions, isLoading, error, fetch } = useTransactionsStore();
+    const [query, setQuery] = useState('');
+    const [filter, setFilter] = useState<TypeFilter>('all');
 
     useEffect(() => {
         fetch();
     }, [fetch]);
+
+    const filteredTransactions = useMemo(() => {
+        const normalizedQuery = query.trim().toLocaleLowerCase('tr-TR');
+
+        return transactions.filter((item) => {
+            const categoryName = categories.find((category) => category.id === item.categoryId)?.name ?? '';
+            const matchesType = filter === 'all' ? true : item.type === filter;
+            const matchesQuery =
+                normalizedQuery.length === 0 ||
+                item.title.toLocaleLowerCase('tr-TR').includes(normalizedQuery) ||
+                (item.description ?? '').toLocaleLowerCase('tr-TR').includes(normalizedQuery) ||
+                categoryName.toLocaleLowerCase('tr-TR').includes(normalizedQuery);
+
+            return matchesType && matchesQuery;
+        });
+    }, [categories, filter, query, transactions]);
+
+    const summary = useMemo(() => {
+        const income = filteredTransactions
+            .filter((item) => item.type === 'income')
+            .reduce((sum, item) => sum + item.amount, 0);
+        const expense = filteredTransactions
+            .filter((item) => item.type === 'expense')
+            .reduce((sum, item) => sum + item.amount, 0);
+
+        return {
+            income,
+            expense,
+            balance: income - expense,
+        };
+    }, [filteredTransactions]);
 
     return (
         <ThemedView style={styles.container}>
@@ -37,30 +81,165 @@ export function TransactionsScreen() {
             {error ? <ThemedText style={{ color: colors.danger }}>{error}</ThemedText> : null}
             {isLoading && transactions.length === 0 ? <ThemedText>Yukleniyor...</ThemedText> : null}
 
+            <View style={styles.summaryRow}>
+                <ThemedView style={[styles.summaryCard, { backgroundColor: colors.card }]}>
+                    <ThemedText type="muted">Toplam Gelir</ThemedText>
+                    <ThemedText type="defaultSemiBold" style={{ color: colors.success }}>
+                        {formatAmount(summary.income)}
+                    </ThemedText>
+                </ThemedView>
+                <ThemedView style={[styles.summaryCard, { backgroundColor: colors.card }]}>
+                    <ThemedText type="muted">Toplam Gider</ThemedText>
+                    <ThemedText type="defaultSemiBold" style={{ color: colors.danger }}>
+                        {formatAmount(summary.expense)}
+                    </ThemedText>
+                </ThemedView>
+                <ThemedView style={[styles.summaryCard, { backgroundColor: colors.card }]}>
+                    <ThemedText type="muted">Net</ThemedText>
+                    <ThemedText
+                        type="defaultSemiBold"
+                        style={{ color: summary.balance >= 0 ? colors.success : colors.danger }}
+                    >
+                        {summary.balance >= 0 ? '+' : '-'}{formatAmount(Math.abs(summary.balance))}
+                    </ThemedText>
+                </ThemedView>
+            </View>
+
+            <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Baslik, aciklama veya kategori ara"
+                placeholderTextColor={colorScheme === 'dark' ? '#94A3B8' : '#64748B'}
+                style={[
+                    styles.searchInput,
+                    {
+                        borderColor: colors.border,
+                        color: colors.text,
+                        backgroundColor: colors.card,
+                    },
+                ]}
+            />
+
+            <View style={styles.filterRow}>
+                {FILTER_OPTIONS.map((option) => {
+                    const isActive = filter === option.key;
+                    return (
+                        <Pressable
+                            key={option.key}
+                            onPress={() => setFilter(option.key)}
+                            style={[
+                                styles.filterChip,
+                                {
+                                    borderColor: isActive ? colors.primary : colors.border,
+                                    backgroundColor: isActive ? `${colors.primary}18` : colors.card,
+                                },
+                            ]}
+                        >
+                            <ThemedText
+                                type="defaultSemiBold"
+                                style={{ color: isActive ? colors.primary : colors.text }}
+                            >
+                                {option.label}
+                            </ThemedText>
+                        </Pressable>
+                    );
+                })}
+            </View>
+
             <FlatList
-                data={transactions}
+                data={filteredTransactions}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.list}
                 ListEmptyComponent={
                     <View style={[styles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
-                        <ThemedText type="defaultSemiBold">Henuz islem yok.</ThemedText>
-                        <ThemedText type="muted">Sag ustteki + butonu ile yeni islem ekleyebilirsin.</ThemedText>
+                        <ThemedText type="defaultSemiBold">
+                            {transactions.length === 0 ? 'Henuz islem yok.' : 'Bu filtrede sonuc bulunamadi.'}
+                        </ThemedText>
+                        <ThemedText type="muted">
+                            {transactions.length === 0
+                                ? 'Sag ustteki + butonu ile yeni islem ekleyebilirsin.'
+                                : 'Arama veya filtreleri degistirerek tekrar deneyebilirsin.'}
+                        </ThemedText>
                     </View>
                 }
-                renderItem={({ item }) => (
-                    <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.card }]}>
-                        <View style={styles.row}>
-                            <ThemedText type="defaultSemiBold">{item.title}</ThemedText>
-                            <ThemedText style={item.type === 'income' ? styles.income : styles.expense}>
-                                {item.type === 'income' ? '+' : '-'}{item.amount}
-                            </ThemedText>
-                        </View>
-                        <ThemedText>{new Date(item.date).toLocaleDateString('tr-TR')}</ThemedText>
-                    </View>
-                )}
+                renderItem={({ item }) => {
+                    const categoryName =
+                        categories.find((category) => category.id === item.categoryId)?.name ?? 'Kategorisiz';
+
+                    return (
+                        <Pressable
+                            onPress={() => router.push(`/transactions/${item.id}` as Href)}
+                            style={[styles.card, { borderColor: colors.border, backgroundColor: colors.card }]}
+                        >
+                            <View style={styles.cardTopRow}>
+                                <View style={styles.cardTitleBlock}>
+                                    <ThemedText type="defaultSemiBold">{item.title}</ThemedText>
+                                    <ThemedText type="muted">{formatDate(item.date)}</ThemedText>
+                                </View>
+
+                                <View style={styles.amountBlock}>
+                                    <ThemedText
+                                        type="defaultSemiBold"
+                                        style={{ color: item.type === 'income' ? colors.success : colors.danger }}
+                                    >
+                                        {item.type === 'income' ? '+' : '-'}{formatAmount(item.amount)}
+                                    </ThemedText>
+                                    <Ionicons name="chevron-forward" size={18} color={colors.text} />
+                                </View>
+                            </View>
+
+                            <View style={styles.metaRow}>
+                                <View
+                                    style={[
+                                        styles.badge,
+                                        {
+                                            backgroundColor:
+                                                item.type === 'income' ? `${colors.success}18` : `${colors.danger}18`,
+                                        },
+                                    ]}
+                                >
+                                    <ThemedText
+                                        type="muted"
+                                        style={{ color: item.type === 'income' ? colors.success : colors.danger }}
+                                    >
+                                        {item.type === 'income' ? 'Gelir' : 'Gider'}
+                                    </ThemedText>
+                                </View>
+
+                                <View style={[styles.badge, { backgroundColor: `${colors.primary}14` }]}>
+                                    <ThemedText type="muted" style={{ color: colors.primary }}>
+                                        {categoryName}
+                                    </ThemedText>
+                                </View>
+                            </View>
+
+                            {item.description ? (
+                                <ThemedText numberOfLines={2} type="muted">
+                                    {item.description}
+                                </ThemedText>
+                            ) : null}
+                        </Pressable>
+                    );
+                }}
             />
         </ThemedView>
     );
+}
+
+function formatAmount(value: number) {
+    return new Intl.NumberFormat('tr-TR', {
+        style: 'currency',
+        currency: 'TRY',
+        maximumFractionDigits: 0,
+    }).format(value);
+}
+
+function formatDate(value: string) {
+    return new Intl.DateTimeFormat('tr-TR', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(value));
 }
 
 const styles = StyleSheet.create({
@@ -83,12 +262,42 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
+    summaryRow: {
+        flexDirection: 'row',
+        gap: 10,
+        marginBottom: 14,
+    },
+    summaryCard: {
+        flex: 1,
+        borderRadius: 18,
+        padding: 14,
+        gap: 6,
+    },
+    searchInput: {
+        borderWidth: 1,
+        borderRadius: 16,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        marginBottom: 12,
+    },
+    filterRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+        marginBottom: 14,
+    },
+    filterChip: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+    },
     list: { gap: 12, paddingBottom: 24 },
     card: {
         borderWidth: 1,
-        borderRadius: 16,
-        padding: 14,
-        gap: 6,
+        borderRadius: 18,
+        padding: 16,
+        gap: 10,
     },
     emptyCard: {
         borderRadius: 18,
@@ -97,11 +306,28 @@ const styles = StyleSheet.create({
         padding: 18,
         gap: 6,
     },
-    row: {
+    cardTopRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: 'flex-start',
     },
-    income: { color: '#0f9d58' },
-    expense: { color: '#d93025' },
+    cardTitleBlock: {
+        flex: 1,
+        gap: 4,
+        paddingRight: 10,
+    },
+    amountBlock: {
+        alignItems: 'flex-end',
+        gap: 6,
+    },
+    metaRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+    },
+    badge: {
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+    },
 });

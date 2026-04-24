@@ -5,9 +5,11 @@ import 'react-native-reanimated';
 import { useFonts } from 'expo-font';
 import { useEffect } from 'react';
 import { useAuthStore } from '@/src/features/auth/store';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Colors } from '@/constants/theme/colors';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -15,6 +17,7 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme ?? 'light'];
   const { session, loading, initialize } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
@@ -41,7 +44,7 @@ export default function RootLayout() {
       // Redirect away from the sign-in page.
       router.replace('/(tabs)');
     }
-  }, [session, segments, loading, fontsLoaded]);
+  }, [session, segments, loading, fontsLoaded, router]);
 
   console.log('Fonts loaded:', fontsLoaded);
 
@@ -53,11 +56,140 @@ export default function RootLayout() {
     );
   }
 
+  const handleGoBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace('/(tabs)');
+  };
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="categories/index"
+          options={{
+            title: 'Kategorilerim',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="notifications/index"
+          options={{
+            title: 'Bildirimler',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="transactions/new"
+          options={{
+            title: 'Yeni Islem',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="transactions/[id]"
+          options={{
+            title: 'Islemi Duzenle',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="budgets/new"
+          options={{
+            title: 'Yeni Butce',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="budgets/[id]"
+          options={{
+            title: 'Butceyi Duzenle',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="profile/edit"
+          options={{
+            title: 'Profil Duzenle',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="settings/privacy"
+          options={{
+            title: 'Gizlilik ve Guvenlik',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="settings/language"
+          options={{
+            title: 'Dil',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
+          name="settings/help"
+          options={{
+            title: 'Yardim ve Destek',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="auto" />

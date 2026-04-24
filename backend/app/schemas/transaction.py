@@ -29,6 +29,10 @@ class TransactionCreate(TransactionBase):
     pass
 
 
+class TransactionUpdate(TransactionBase):
+    pass
+
+
 class Transaction(TransactionBase):
     id: str
     user_id: str

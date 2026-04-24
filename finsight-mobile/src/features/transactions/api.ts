@@ -37,3 +37,30 @@ export const createTransaction = async (data: Omit<Transaction, 'id'>): Promise<
         categoryId: item.category_id ?? undefined,
     };
 };
+
+export const updateTransaction = async (id: string, data: Omit<Transaction, 'id'>): Promise<Transaction> => {
+    const payload = {
+        title: data.title,
+        amount: data.amount,
+        type: data.type,
+        description: data.description ?? null,
+        category_id: data.categoryId ?? null,
+    };
+
+    const response = await api.put(`/transactions/${id}`, payload);
+    const item = response.data;
+
+    return {
+        id: item.id,
+        title: item.title,
+        amount: item.amount,
+        type: item.type,
+        date: item.created_at,
+        description: item.description ?? undefined,
+        categoryId: item.category_id ?? undefined,
+    };
+};
+
+export const deleteTransaction = async (id: string): Promise<void> => {
+    await api.delete(`/transactions/${id}`);
+};

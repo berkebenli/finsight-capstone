@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View, useColorScheme } from 'react-native';
 import { Href, useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { ThemedView } from '@/components/themed-view';
 import { ThemedText } from '@/components/themed-text';
 import { ProfileSection } from '@/src/components/profile/ProfileSection';
 import { SettingItem } from '@/src/components/profile/SettingItem';
 import { useAuthStore } from '@/src/features/auth/store';
+import { authApi } from '@/src/features/auth/api';
+import { getLanguagePreference, getNotificationsPreference, setNotificationsPreference } from '../preferences';
 
 export function ProfileScreen() {
     const { session, signOut } = useAuthStore();
@@ -14,9 +17,63 @@ export function ProfileScreen() {
     const colorScheme = useColorScheme();
 
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+    const [language, setLanguage] = useState<'Turkce' | 'English'>('Turkce');
+    const [profileName, setProfileName] = useState<string | null>(null);
 
     const userEmail = session?.user?.email;
-    const userName = session?.user?.user_metadata?.full_name || 'Kullanici';
+    const fallbackName = session?.user?.user_metadata?.full_name || 'Kullanici';
+    const userName = profileName || fallbackName;
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadPreferences = async () => {
+            const [storedNotifications, storedLanguage] = await Promise.all([
+                getNotificationsPreference(),
+                getLanguagePreference(),
+            ]);
+
+            if (!isMounted) return;
+
+            setNotificationsEnabled(storedNotifications);
+            setLanguage(storedLanguage === 'en' ? 'English' : 'Turkce');
+        };
+
+        loadPreferences();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    useFocusEffect(
+        React.useCallback(() => {
+            let isActive = true;
+
+            const loadProfile = async () => {
+                const userId = session?.user?.id;
+                if (!userId) return;
+
+                const profile = await authApi.getUserProfile(userId);
+                if (!isActive) return;
+
+                if (profile?.full_name) {
+                    setProfileName(profile.full_name);
+                }
+
+                const storedLanguage = await getLanguagePreference();
+                if (isActive) {
+                    setLanguage(storedLanguage === 'en' ? 'English' : 'Turkce');
+                }
+            };
+
+            loadProfile();
+
+            return () => {
+                isActive = false;
+            };
+        }, [session?.user?.id])
+    );
 
     const handleSignOut = async () => {
         if (Platform.OS === 'web') {
@@ -53,6 +110,11 @@ export function ProfileScreen() {
         );
     };
 
+    const handleNotificationsToggle = async (value: boolean) => {
+        setNotificationsEnabled(value);
+        await setNotificationsPreference(value);
+    };
+
     return (
         <ThemedView style={styles.container}>
             <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -72,18 +134,18 @@ export function ProfileScreen() {
                     <SettingItem
                         icon="person-outline"
                         title="Profil Duzenle"
-                        onPress={() => Alert.alert('Yakinda', 'Profil duzenleme ozelligi yakinda gelecek.')}
+                        onPress={() => router.push('/profile/edit' as Href)}
                     />
                     <SettingItem
                         icon="notifications-outline"
                         title="Bildirimler"
                         switchValue={notificationsEnabled}
-                        onSwitchChange={setNotificationsEnabled}
+                        onSwitchChange={handleNotificationsToggle}
                     />
                     <SettingItem
                         icon="lock-closed-outline"
                         title="Gizlilik ve Guvenlik"
-                        onPress={() => {}}
+                        onPress={() => router.push('/settings/privacy' as Href)}
                     />
                     <SettingItem
                         icon="grid-outline"
@@ -102,13 +164,13 @@ export function ProfileScreen() {
                     <SettingItem
                         icon="language-outline"
                         title="Dil"
-                        value="Turkce"
-                        onPress={() => {}}
+                        value={language}
+                        onPress={() => router.push('/settings/language' as Href)}
                     />
                     <SettingItem
                         icon="help-circle-outline"
                         title="Yardim ve Destek"
-                        onPress={() => {}}
+                        onPress={() => router.push('/settings/help' as Href)}
                     />
                 </ProfileSection>
 
