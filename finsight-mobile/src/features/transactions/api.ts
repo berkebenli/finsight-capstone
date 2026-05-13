@@ -12,6 +12,7 @@ export const getTransactions = async (): Promise<Transaction[]> => {
         date: item.created_at,
         description: item.description ?? undefined,
         categoryId: item.category_id ?? undefined,
+        moodTagId: item.mood_tag_id ?? undefined,
     }));
 };
 
@@ -22,6 +23,7 @@ export const createTransaction = async (data: Omit<Transaction, 'id'>): Promise<
         type: data.type,
         description: data.description ?? null,
         category_id: data.categoryId ?? null,
+        mood_tag_id: data.moodTagId ?? null,
     };
 
     const response = await api.post('/transactions/', payload);
@@ -35,6 +37,7 @@ export const createTransaction = async (data: Omit<Transaction, 'id'>): Promise<
         date: item.created_at,
         description: item.description ?? undefined,
         categoryId: item.category_id ?? undefined,
+        moodTagId: item.mood_tag_id ?? undefined,
     };
 };
 
@@ -45,6 +48,7 @@ export const updateTransaction = async (id: string, data: Omit<Transaction, 'id'
         type: data.type,
         description: data.description ?? null,
         category_id: data.categoryId ?? null,
+        mood_tag_id: data.moodTagId ?? null,
     };
 
     const response = await api.put(`/transactions/${id}`, payload);
@@ -58,6 +62,7 @@ export const updateTransaction = async (id: string, data: Omit<Transaction, 'id'
         date: item.created_at,
         description: item.description ?? undefined,
         categoryId: item.category_id ?? undefined,
+        moodTagId: item.mood_tag_id ?? undefined,
     };
 };
 

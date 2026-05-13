@@ -16,7 +16,7 @@ export function NewTransactionScreen() {
 
             <TransactionForm
                 submitLabel="Islemi Kaydet"
-                onSubmit={({ title, amount, type, description, categoryId }) => {
+                onSubmit={({ title, amount, type, description, categoryId, moodTagId }) => {
                     const parsed = Number(amount.replace(',', '.'));
                     if (!Number.isFinite(parsed) || parsed <= 0) return;
 
@@ -27,6 +27,7 @@ export function NewTransactionScreen() {
                         date: new Date().toISOString(),
                         description,
                         categoryId,
+                        moodTagId,
                     });
                     router.back();
                 }}

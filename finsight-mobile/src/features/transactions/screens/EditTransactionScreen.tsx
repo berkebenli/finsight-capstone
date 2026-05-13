@@ -67,9 +67,10 @@ export function EditTransactionScreen() {
                     type: transaction.type,
                     description: transaction.description,
                     categoryId: transaction.categoryId,
+                    moodTagId: transaction.moodTagId,
                 }}
                 submitLabel="Degisiklikleri Kaydet"
-                onSubmit={async ({ title, amount, type, description, categoryId }) => {
+                onSubmit={async ({ title, amount, type, description, categoryId, moodTagId }) => {
                     const parsed = Number(amount.replace(',', '.'));
                     if (!Number.isFinite(parsed) || parsed <= 0) return;
 
@@ -80,6 +81,7 @@ export function EditTransactionScreen() {
                         date: transaction.date,
                         description,
                         categoryId,
+                        moodTagId,
                     });
                     router.back();
                 }}

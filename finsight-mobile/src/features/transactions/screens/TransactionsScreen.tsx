@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCategories } from '@/src/features/categories/hooks';
+import { useMoodTags } from '@/src/features/moodTags/hooks';
 import { useTransactionsStore } from '../store';
 import { TransactionType } from '../types';
 
@@ -24,6 +25,7 @@ export function TransactionsScreen() {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
     const { categories } = useCategories();
+    const { moodTags } = useMoodTags();
     const { transactions, isLoading, error, fetch } = useTransactionsStore();
     const [query, setQuery] = useState('');
     const [filter, setFilter] = useState<TypeFilter>('all');
@@ -37,16 +39,18 @@ export function TransactionsScreen() {
 
         return transactions.filter((item) => {
             const categoryName = categories.find((category) => category.id === item.categoryId)?.name ?? '';
+            const moodTagName = moodTags.find((moodTag) => moodTag.id === item.moodTagId)?.name ?? '';
             const matchesType = filter === 'all' ? true : item.type === filter;
             const matchesQuery =
                 normalizedQuery.length === 0 ||
                 item.title.toLocaleLowerCase('tr-TR').includes(normalizedQuery) ||
                 (item.description ?? '').toLocaleLowerCase('tr-TR').includes(normalizedQuery) ||
-                categoryName.toLocaleLowerCase('tr-TR').includes(normalizedQuery);
+                categoryName.toLocaleLowerCase('tr-TR').includes(normalizedQuery) ||
+                moodTagName.toLocaleLowerCase('tr-TR').includes(normalizedQuery);
 
             return matchesType && matchesQuery;
         });
-    }, [categories, filter, query, transactions]);
+    }, [categories, filter, moodTags, query, transactions]);
 
     const summary = useMemo(() => {
         const income = filteredTransactions
@@ -165,6 +169,7 @@ export function TransactionsScreen() {
                 renderItem={({ item }) => {
                     const categoryName =
                         categories.find((category) => category.id === item.categoryId)?.name ?? 'Kategorisiz';
+                    const moodTag = moodTags.find((tag) => tag.id === item.moodTagId);
 
                     return (
                         <Pressable
@@ -211,6 +216,14 @@ export function TransactionsScreen() {
                                         {categoryName}
                                     </ThemedText>
                                 </View>
+
+                                {moodTag ? (
+                                    <View style={[styles.badge, { backgroundColor: `${moodTag.color_code || colors.accent}18` }]}>
+                                        <ThemedText type="muted" style={{ color: moodTag.color_code || colors.accent }}>
+                                            {moodTag.emoji ? `${moodTag.emoji} ` : ''}{moodTag.name}
+                                        </ThemedText>
+                                    </View>
+                                ) : null}
                             </View>
 
                             {item.description ? (

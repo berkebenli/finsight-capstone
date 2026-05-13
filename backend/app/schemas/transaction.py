@@ -23,6 +23,7 @@ class TransactionBase(BaseModel):
     type: TransactionType = TransactionType.EXPENSE
     description: Optional[str] = None
     category_id: Optional[str] = None
+    mood_tag_id: Optional[str] = None
 
 
 class TransactionCreate(TransactionBase):
@@ -40,6 +41,7 @@ class Transaction(TransactionBase):
     sentiment_score: Optional[float] = None
     spending_nature: Optional[str] = None
     mood_tag: Optional[str] = None
+    mood_tag_id: Optional[str] = None
 
     class Config:
         from_attributes = True

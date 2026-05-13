@@ -7,6 +7,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useCategories } from '@/src/features/categories/hooks';
+import { useMoodTags } from '@/src/features/moodTags/hooks';
 
 type Props = {
     initialValues?: {
@@ -15,6 +16,7 @@ type Props = {
         type: 'income' | 'expense';
         description?: string;
         categoryId?: string;
+        moodTagId?: string;
     };
     submitLabel?: string;
     onSubmit: (data: {
@@ -23,6 +25,7 @@ type Props = {
         type: 'income' | 'expense';
         description?: string;
         categoryId?: string;
+        moodTagId?: string;
     }) => void;
 }
 
@@ -35,7 +38,9 @@ export function TransactionForm({ initialValues, submitLabel = 'Kaydet', onSubmi
     const [description, setDescription] = useState(initialValues?.description ?? '');
     const [type, setType] = useState<'income' | 'expense'>(initialValues?.type ?? 'expense');
     const [categoryId, setCategoryId] = useState<string | undefined>(initialValues?.categoryId ?? undefined);
+    const [moodTagId, setMoodTagId] = useState<string | undefined>(initialValues?.moodTagId ?? undefined);
     const { categories, isLoading } = useCategories();
+    const { moodTags, isLoading: areMoodTagsLoading } = useMoodTags();
 
     const canSubmit = useMemo(() => title.trim().length > 0 && Number(amount.replace(',', '.')) > 0, [
         title,
@@ -167,6 +172,55 @@ export function TransactionForm({ initialValues, submitLabel = 'Kaydet', onSubmi
             </View>
 
             <View style={styles.field}>
+                <View style={styles.fieldHeader}>
+                    <ThemedText>Ruh Hali</ThemedText>
+                    <Pressable onPress={() => router.push('/mood-tags' as Href)}>
+                        <ThemedText
+                            type="defaultSemiBold"
+                            style={[styles.manageCategoriesLink, { color: colors.primary }]}
+                        >
+                            Etiketlerime Git
+                        </ThemedText>
+                    </Pressable>
+                </View>
+                {areMoodTagsLoading ? (
+                    <ThemedText type="muted">Ruh hali etiketleri yukleniyor...</ThemedText>
+                ) : moodTags.length === 0 ? (
+                    <ThemedText type="muted">
+                        Istersen profil icindeki Ruh Hali Etiketlerim ekranindan ekleyebilirsin.
+                    </ThemedText>
+                ) : (
+                    <View style={styles.categoryList}>
+                        {moodTags.map((moodTag) => {
+                            const isSelected = moodTagId === moodTag.id;
+                            const accentColor = moodTag.color_code || colors.primary;
+
+                            return (
+                                <Pressable
+                                    key={moodTag.id}
+                                    onPress={() => setMoodTagId((current) => current === moodTag.id ? undefined : moodTag.id)}
+                                    style={[
+                                        styles.categoryChip,
+                                        {
+                                            borderColor: isSelected ? accentColor : colors.border,
+                                            backgroundColor: isSelected ? `${accentColor}18` : colors.background,
+                                        },
+                                    ]}
+                                >
+                                    <ThemedText
+                                        type="defaultSemiBold"
+                                        style={{ color: isSelected ? accentColor : colors.text }}
+                                    >
+                                        {moodTag.emoji ? `${moodTag.emoji} ` : ''}{moodTag.name}
+                                    </ThemedText>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+                )}
+            </View>
+
+            <View style={styles.field}>
                 <ThemedText>Aciklama</ThemedText>
                 <TextInput
                     value={description}
@@ -198,6 +252,7 @@ export function TransactionForm({ initialValues, submitLabel = 'Kaydet', onSubmi
                         type,
                         description: description.trim() || undefined,
                         categoryId,
+                        moodTagId,
                     });
                 }}
                 style={[

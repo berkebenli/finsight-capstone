@@ -21,7 +21,6 @@ def create_transaction(
         "user_id": current_user.id,
         "sentiment_score": ai_results["score"],
         "spending_nature": ai_results["nature"],
-        "mood_tag": ai_results["mood"]
     }
 
     response = supabase.table("transactions").insert(data).execute()
@@ -73,7 +72,6 @@ def update_transaction(
         **transaction_in.dict(),
         "sentiment_score": ai_results["score"],
         "spending_nature": ai_results["nature"],
-        "mood_tag": ai_results["mood"],
     }
 
     response = (

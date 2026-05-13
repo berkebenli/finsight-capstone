@@ -95,6 +95,18 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="mood-tags/index"
+          options={{
+            title: 'Ruh Hali Etiketlerim',
+            headerTitleAlign: 'center',
+            headerLeft: () => (
+              <Pressable onPress={handleGoBack} style={{ paddingHorizontal: 8 }}>
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            ),
+          }}
+        />
+        <Stack.Screen
           name="transactions/new"
           options={{
             title: 'Yeni Islem',

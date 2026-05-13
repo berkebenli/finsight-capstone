@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, View, useColorScheme } from 'react-native';
+import { Alert, Image, Platform, ScrollView, StyleSheet, View, useColorScheme } from 'react-native';
 import { Href, useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -19,6 +19,7 @@ export function ProfileScreen() {
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const [language, setLanguage] = useState<'Turkce' | 'English'>('Turkce');
     const [profileName, setProfileName] = useState<string | null>(null);
+    const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
     const userEmail = session?.user?.email;
     const fallbackName = session?.user?.user_metadata?.full_name || 'Kullanici';
@@ -60,6 +61,7 @@ export function ProfileScreen() {
                 if (profile?.full_name) {
                     setProfileName(profile.full_name);
                 }
+                setAvatarUrl(profile?.avatar_url ?? null);
 
                 const storedLanguage = await getLanguagePreference();
                 if (isActive) {
@@ -120,11 +122,15 @@ export function ProfileScreen() {
             <ScrollView contentContainerStyle={styles.scrollContent}>
                 <View style={styles.header}>
                     <View style={styles.avatarContainer}>
-                        <View style={styles.avatarPlaceholder}>
-                            <ThemedText style={styles.avatarText}>
-                                {userName.charAt(0).toUpperCase()}
-                            </ThemedText>
-                        </View>
+                        {avatarUrl ? (
+                            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+                        ) : (
+                            <View style={styles.avatarPlaceholder}>
+                                <ThemedText style={styles.avatarText}>
+                                    {userName.charAt(0).toUpperCase()}
+                                </ThemedText>
+                            </View>
+                        )}
                     </View>
                     <ThemedText type="title" style={styles.nameText}>{userName}</ThemedText>
                     <ThemedText style={styles.emailText}>{userEmail}</ThemedText>
@@ -151,6 +157,11 @@ export function ProfileScreen() {
                         icon="grid-outline"
                         title="Kategorilerim"
                         onPress={() => router.push('/categories' as Href)}
+                    />
+                    <SettingItem
+                        icon="happy-outline"
+                        title="Ruh Hali Etiketlerim"
+                        onPress={() => router.push('/mood-tags' as Href)}
                     />
                 </ProfileSection>
 
@@ -218,6 +229,11 @@ const styles = StyleSheet.create({
         backgroundColor: '#0a7ea4',
         alignItems: 'center',
         justifyContent: 'center',
+    },
+    avatarImage: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
     },
     avatarText: {
         fontSize: 40,

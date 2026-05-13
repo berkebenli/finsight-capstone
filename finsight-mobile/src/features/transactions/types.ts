@@ -8,4 +8,5 @@ export type Transaction = {
     date: string; // ISO
     description?: string;
     categoryId?: string;
+    moodTagId?: string;
 };

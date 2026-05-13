@@ -73,6 +73,36 @@ create policy "Users can delete their own categories."
   on categories for delete
   using ( auth.uid() = user_id );
 
+-- Create mood tags table
+create table public.mood_tags (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  name text not null,
+  emoji text,
+  color_code text,
+  created_at timestamp with time zone default now()
+);
+
+-- Enable RLS for mood tags
+alter table public.mood_tags enable row level security;
+
+-- Policies for mood tags
+create policy "Users can view their own mood tags."
+  on mood_tags for select
+  using ( auth.uid() = user_id );
+
+create policy "Users can insert their own mood tags."
+  on mood_tags for insert
+  with check ( auth.uid() = user_id );
+
+create policy "Users can update their own mood tags."
+  on mood_tags for update
+  using ( auth.uid() = user_id );
+
+create policy "Users can delete their own mood tags."
+  on mood_tags for delete
+  using ( auth.uid() = user_id );
+
 -- Create transactions table
 create table public.transactions (
   id uuid default gen_random_uuid() primary key,
@@ -82,9 +112,9 @@ create table public.transactions (
   type text not null check (type in ('income', 'expense')),
   description text,
   category_id uuid references public.categories(id) on delete set null,
+  mood_tag_id uuid references public.mood_tags(id) on delete set null,
   sentiment_score numeric default 0.5,
   spending_nature text,
-  mood_tag text,
   created_at timestamp with time zone default now()
 );
 
