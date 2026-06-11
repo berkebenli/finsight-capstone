@@ -1,5 +1,6 @@
 import { Alert, Platform, Pressable, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 
 import { Colors } from '@/constants/theme/colors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -15,6 +16,7 @@ export function EditTransactionScreen() {
     const params = useLocalSearchParams<{ id: string }>();
     const transactionId = Array.isArray(params.id) ? params.id[0] : params.id;
     const { transactions, update, remove } = useTransactionsStore();
+    const [error, setError] = useState<string | null>(null);
 
     const transaction = transactions.find((item) => item.id === transactionId);
 
@@ -74,18 +76,26 @@ export function EditTransactionScreen() {
                     const parsed = Number(amount.replace(',', '.'));
                     if (!Number.isFinite(parsed) || parsed <= 0) return;
 
-                    await update(transaction.id, {
-                        title,
-                        amount: parsed,
-                        type,
-                        date: transaction.date,
-                        description,
-                        categoryId,
-                        moodTagId,
-                    });
-                    router.back();
+                    setError(null);
+
+                    try {
+                        await update(transaction.id, {
+                            title,
+                            amount: parsed,
+                            type,
+                            date: transaction.date,
+                            description,
+                            categoryId,
+                            moodTagId,
+                        });
+                        router.back();
+                    } catch {
+                        setError('Islem guncellenemedi. Lutfen tekrar deneyin.');
+                    }
                 }}
             />
+
+            {error ? <ThemedText style={{ color: colors.danger }}>{error}</ThemedText> : null}
 
             <Pressable
                 onPress={() => {

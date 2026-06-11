@@ -15,9 +15,23 @@ def create_transaction(
 ):
     supabase = create_user_supabase_client(token)
     ai_results = analyze_spending(transaction_in.description or transaction_in.title)
+    transaction_data = transaction_in.model_dump()
+
+    if transaction_data.get("mood_tag_id"):
+        mood_tag = (
+            supabase.table("mood_tags")
+            .select("id")
+            .eq("id", transaction_data["mood_tag_id"])
+            .eq("user_id", current_user.id)
+            .limit(1)
+            .execute()
+        )
+
+        if not mood_tag.data:
+            raise HTTPException(status_code=400, detail="Ruh hali etiketi bulunamadi.")
 
     data = {
-        **transaction_in.dict(),
+        **transaction_data,
         "user_id": current_user.id,
         "sentiment_score": ai_results["score"],
         "spending_nature": ai_results["nature"],
@@ -55,6 +69,7 @@ def update_transaction(
 ):
     supabase = create_user_supabase_client(token)
     ai_results = analyze_spending(transaction_in.description or transaction_in.title)
+    transaction_data = transaction_in.model_dump()
 
     existing = (
         supabase.table("transactions")
@@ -68,8 +83,21 @@ def update_transaction(
     if not existing.data:
         raise HTTPException(status_code=404, detail="Islem bulunamadi.")
 
+    if transaction_data.get("mood_tag_id"):
+        mood_tag = (
+            supabase.table("mood_tags")
+            .select("id")
+            .eq("id", transaction_data["mood_tag_id"])
+            .eq("user_id", current_user.id)
+            .limit(1)
+            .execute()
+        )
+
+        if not mood_tag.data:
+            raise HTTPException(status_code=400, detail="Ruh hali etiketi bulunamadi.")
+
     data = {
-        **transaction_in.dict(),
+        **transaction_data,
         "sentiment_score": ai_results["score"],
         "spending_nature": ai_results["nature"],
     }
