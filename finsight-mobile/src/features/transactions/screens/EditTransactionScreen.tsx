@@ -1,4 +1,4 @@
-import { Alert, Platform, Pressable, StyleSheet } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
@@ -59,10 +59,11 @@ export function EditTransactionScreen() {
     }
 
     return (
-        <ThemedView style={styles.container}>
-            <ThemedText type="title">Islemi Duzenle</ThemedText>
+        <ThemedView style={styles.screen}>
+            <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+                <ThemedText type="title">Islemi Duzenle</ThemedText>
 
-            <TransactionForm
+                <TransactionForm
                 initialValues={{
                     title: transaction.title,
                     amount: String(transaction.amount),
@@ -93,11 +94,11 @@ export function EditTransactionScreen() {
                         setError('Islem guncellenemedi. Lutfen tekrar deneyin.');
                     }
                 }}
-            />
+                />
 
-            {error ? <ThemedText style={{ color: colors.danger }}>{error}</ThemedText> : null}
+                {error ? <ThemedText style={{ color: colors.danger }}>{error}</ThemedText> : null}
 
-            <Pressable
+                <Pressable
                 onPress={() => {
                     void handleDelete();
                 }}
@@ -108,17 +109,19 @@ export function EditTransactionScreen() {
                         backgroundColor: `${colors.danger}12`,
                     },
                 ]}
-            >
-                <ThemedText type="defaultSemiBold" style={{ color: colors.danger }}>
-                    Islemi Sil
-                </ThemedText>
-            </Pressable>
+                >
+                    <ThemedText type="defaultSemiBold" style={{ color: colors.danger }}>
+                        Islemi Sil
+                    </ThemedText>
+                </Pressable>
+            </ScrollView>
         </ThemedView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, padding: 16, gap: 12 },
+    screen: { flex: 1 },
+    container: { padding: 16, gap: 12, paddingBottom: 32 },
     deleteButton: {
         marginTop: 8,
         borderWidth: 1,

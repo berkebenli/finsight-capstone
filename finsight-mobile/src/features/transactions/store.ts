@@ -42,6 +42,7 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
         } catch (error) {
             console.error(error);
             set({ isLoading: false, error: "Failed to create transaction" });
+            throw error;
         }
     },
 

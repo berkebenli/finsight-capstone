@@ -10,7 +10,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCategories } from '@/src/features/categories/hooks';
 import { useMoodTags } from '@/src/features/moodTags/hooks';
 import { useTransactionsStore } from '../store';
-import { TransactionType } from '../types';
+import { SpendingNature, TransactionType } from '../types';
 
 type TypeFilter = 'all' | TransactionType;
 
@@ -19,6 +19,13 @@ const FILTER_OPTIONS: { key: TypeFilter; label: string }[] = [
     { key: 'expense', label: 'Gider' },
     { key: 'income', label: 'Gelir' },
 ];
+
+const NATURE_LABELS: Record<SpendingNature, string> = {
+    essential: 'İhtiyaç',
+    impulsive: 'Dürtüsel',
+    goal_oriented: 'Hedef odaklı',
+    unknown: 'Belirsiz',
+};
 
 export function TransactionsScreen() {
     const router = useRouter();
@@ -221,6 +228,22 @@ export function TransactionsScreen() {
                                     <View style={[styles.badge, { backgroundColor: `${moodTag.color_code || colors.accent}18` }]}>
                                         <ThemedText type="muted" style={{ color: moodTag.color_code || colors.accent }}>
                                             {moodTag.emoji ? `${moodTag.emoji} ` : ''}{moodTag.name}
+                                        </ThemedText>
+                                    </View>
+                                ) : null}
+
+                                {item.spendingNature ? (
+                                    <View style={[styles.badge, { backgroundColor: `${colors.accent}18` }]}>
+                                        <ThemedText type="muted" style={{ color: colors.accent }}>
+                                            {NATURE_LABELS[item.spendingNature]}
+                                        </ThemedText>
+                                    </View>
+                                ) : null}
+
+                                {item.sentimentScore !== undefined ? (
+                                    <View style={[styles.badge, { backgroundColor: `${colors.primary}12` }]}>
+                                        <ThemedText type="muted" style={{ color: colors.primary }}>
+                                            Duygu %{Math.round(item.sentimentScore * 100)}
                                         </ThemedText>
                                     </View>
                                 ) : null}

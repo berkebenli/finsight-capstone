@@ -8,6 +8,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useCategories } from '@/src/features/categories/hooks';
 import { useMoodTags } from '@/src/features/moodTags/hooks';
+import { analyzeTransaction } from '../api';
+import { TransactionAnalysis } from '../types';
 
 type Props = {
     initialValues?: {
@@ -39,6 +41,9 @@ export function TransactionForm({ initialValues, submitLabel = 'Kaydet', onSubmi
     const [type, setType] = useState<'income' | 'expense'>(initialValues?.type ?? 'expense');
     const [categoryId, setCategoryId] = useState<string | undefined>(initialValues?.categoryId ?? undefined);
     const [moodTagId, setMoodTagId] = useState<string | undefined>(initialValues?.moodTagId ?? undefined);
+    const [analysis, setAnalysis] = useState<TransactionAnalysis | null>(null);
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [analysisError, setAnalysisError] = useState<string | null>(null);
     const { categories, isLoading } = useCategories();
     const { moodTags, isLoading: areMoodTagsLoading } = useMoodTags();
 
@@ -46,6 +51,45 @@ export function TransactionForm({ initialValues, submitLabel = 'Kaydet', onSubmi
         title,
         amount,
     ]);
+
+    const handleAnalyze = async () => {
+        const text = description.trim() || title.trim();
+        if (!text || isAnalyzing) return;
+
+        setIsAnalyzing(true);
+        setAnalysisError(null);
+
+        try {
+            const result = await analyzeTransaction(text);
+            setAnalysis(result);
+
+            if (!title.trim() && result.suggestedTitle) {
+                setTitle(result.suggestedTitle);
+            }
+            if (!amount.trim() && result.suggestedAmount) {
+                setAmount(String(result.suggestedAmount));
+            }
+
+            const suggestedCategory = categories.find(
+                (category) => category.name === result.suggestedCategory
+            );
+            if (suggestedCategory) {
+                setCategoryId(suggestedCategory.id);
+            }
+
+            const suggestedMoodTag = moodTags.find(
+                (moodTag) => moodTag.name === result.suggestedMoodTag
+            );
+            if (suggestedMoodTag) {
+                setMoodTagId(suggestedMoodTag.id);
+            }
+        } catch {
+            setAnalysis(null);
+            setAnalysisError('Analiz yapılamadı. Backend bağlantısını kontrol edip tekrar dene.');
+        } finally {
+            setIsAnalyzing(false);
+        }
+    };
 
     return (
         <ThemedView style={[styles.card, { backgroundColor: colors.card }]}>
@@ -224,7 +268,11 @@ export function TransactionForm({ initialValues, submitLabel = 'Kaydet', onSubmi
                 <ThemedText>Aciklama</ThemedText>
                 <TextInput
                     value={description}
-                    onChangeText={setDescription}
+                    onChangeText={(value) => {
+                        setDescription(value);
+                        setAnalysis(null);
+                        setAnalysisError(null);
+                    }}
                     style={[
                         styles.input,
                         styles.textArea,
@@ -240,6 +288,37 @@ export function TransactionForm({ initialValues, submitLabel = 'Kaydet', onSubmi
                     numberOfLines={4}
                     textAlignVertical="top"
                 />
+
+                <Pressable
+                    disabled={isAnalyzing || (!description.trim() && !title.trim())}
+                    onPress={() => {
+                        void handleAnalyze();
+                    }}
+                    style={[
+                        styles.analyzeButton,
+                        {
+                            borderColor: colors.primary,
+                            backgroundColor: `${colors.primary}12`,
+                        },
+                        (isAnalyzing || (!description.trim() && !title.trim())) && styles.submitDisabled,
+                    ]}
+                >
+                    <ThemedText type="defaultSemiBold" style={{ color: colors.primary }}>
+                        {isAnalyzing ? 'Yapay zekâ analiz ediyor...' : 'Yapay zekâ ile analiz et'}
+                    </ThemedText>
+                </Pressable>
+
+                {analysis ? (
+                    <View style={[styles.analysisCard, { borderColor: colors.success }]}>
+                        <ThemedText type="muted">
+                            Form alanları {analysis.analysisSource === 'gemini' ? 'Gemini' : 'yerel model'} önerileriyle dolduruldu. Kontrol edip kaydedebilirsin.
+                        </ThemedText>
+                    </View>
+                ) : null}
+
+                {analysisError ? (
+                    <ThemedText style={{ color: colors.danger }}>{analysisError}</ThemedText>
+                ) : null}
             </View>
 
             <ThemedText
@@ -310,6 +389,18 @@ const styles = StyleSheet.create({
         borderRadius: 999,
         paddingHorizontal: 12,
         paddingVertical: 8,
+    },
+    analyzeButton: {
+        borderWidth: 1,
+        borderRadius: 14,
+        paddingVertical: 12,
+        alignItems: 'center',
+    },
+    analysisCard: {
+        borderWidth: 1,
+        borderRadius: 14,
+        padding: 12,
+        gap: 4,
     },
 
     submit: {

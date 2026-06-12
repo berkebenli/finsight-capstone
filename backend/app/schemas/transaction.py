@@ -1,8 +1,8 @@
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class TransactionType(str, Enum):
@@ -32,6 +32,21 @@ class TransactionCreate(TransactionBase):
 
 class TransactionUpdate(TransactionBase):
     pass
+
+
+class TransactionAnalysisInput(BaseModel):
+    description: str = Field(min_length=1, max_length=1000)
+
+
+class TransactionAnalysis(BaseModel):
+    sentiment_score: float = Field(ge=0.0, le=1.0)
+    spending_nature: SpendingNature
+    mood_suggestion: str
+    analysis_source: Literal["gemini", "bert_rules"]
+    suggested_title: Optional[str] = None
+    suggested_amount: Optional[float] = Field(default=None, gt=0)
+    suggested_category: Optional[str] = None
+    suggested_mood_tag: Optional[str] = None
 
 
 class Transaction(TransactionBase):
