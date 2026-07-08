@@ -67,9 +67,3 @@ __pycache__/
 *.pyc
 .pytest_cache/
 backend_backup/
-
-# ======================
-# Custom Exclusions (Gizli / Kişisel Dosyalar)
-# ======================
-.codex-tmp/
-thesis_chapters/
